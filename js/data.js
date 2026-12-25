@@ -27,7 +27,7 @@ const BLOCKS = [null,
 const isLiquid = b => b === 12 || b === 13;
 const isClear = b => b === 10 || b === 11 || b === 12;
 
-// Предметы и жители. group: thing | life
+// Предметы и жители. group: thing | life | genre. hp — сколько попаданий выдерживает
 const THINGS = {
   start: { name: 'Старт', group: 'thing', one: 1, tip: 'Здесь появится герой' },
   coin: { name: 'Монета', group: 'thing', tip: 'Герой собирает монеты' },
@@ -38,13 +38,22 @@ const THINGS = {
   spring: { name: 'Батут', group: 'thing', tip: 'Подбрасывает высоко вверх' },
   portal: { name: 'Телепорт', group: 'thing', tip: 'Поставь два: войдёшь в один, выйдешь из другого' },
   spikes: { name: 'Колючки', group: 'thing', tip: 'Осторожно, колется' },
-  walker: { name: 'Бродяга', group: 'life', tip: 'Ходит туда и обратно' },
-  chaser: { name: 'Догоняла', group: 'life', tip: 'Бежит за героем' },
+  target: { name: 'Мишень', group: 'genre', hp: 1, tip: 'В неё нужно попасть' },
+  crystal: { name: 'Кристалл', group: 'genre', one: 1, tip: 'Его нужно защищать от монстров' },
+  nest: { name: 'Гнездо', group: 'genre', hp: 6, tip: 'Из него выбегают монстры' },
+  gate: { name: 'Ворота гонки', group: 'genre', tip: 'Проезжай их по порядку' },
+  rival: { name: 'Соперник', group: 'genre', one: 1, tip: 'Едет через ворота наперегонки с тобой' },
+  ball: { name: 'Мяч', group: 'genre', tip: 'Толкай его героем' },
+  goal: { name: 'Футбольные ворота', group: 'genre', tip: 'Закати сюда мяч' },
+  walker: { name: 'Бродяга', group: 'life', hp: 2, tip: 'Ходит туда и обратно' },
+  chaser: { name: 'Догоняла', group: 'life', hp: 2, tip: 'Бежит за героем' },
+  bot: { name: 'Робот-кидала', group: 'life', hp: 3, tip: 'Стоит на месте и кидает шарики' },
+  boss: { name: 'Босс', group: 'life', hp: 10, tip: 'Большой и сильный. Нужно много попаданий' },
   chick: { name: 'Цыплёнок', group: 'life', friend: 1, tip: 'Друг. Нажми на него, чтобы научить говорить' },
   cat: { name: 'Котёнок', group: 'life', friend: 1, tip: 'Друг. Нажми на него, чтобы научить говорить' },
   owl: { name: 'Сова', group: 'life', friend: 1, tip: 'Друг. Нажми на неё, чтобы научить говорить' },
 };
-const PHRASES = ['Привет! Давай дружить!', 'Собери все монеты!', 'Ищи ключ на горе.', 'Осторожно, там лава!', 'Финиш уже близко!', 'Прыгай на батут!', 'Ты молодец!', 'Не упади в море!', 'Построй мне домик!'];
+const PHRASES = ['Привет! Давай дружить!', 'Собери все монеты!', 'Ищи ключ на горе.', 'Осторожно, там лава!', 'Финиш уже близко!', 'Прыгай на батут!', 'Ты молодец!', 'Не упади в море!', 'Построй мне домик!', 'Береги кристалл!'];
 
 const HEROES = {
   fox: { name: 'Лисёнок', c: '#ff8a3c' }, cat: { name: 'Кот', c: '#8f9bb3' }, bunny: { name: 'Зайка', c: '#f3e9ff' },
@@ -56,6 +65,10 @@ const WEARS = { none: 'Без наряда', crown: 'Корона', cap: 'Кеп
 const SPEEDS = [{ v: 3.3, name: 'Медленно' }, { v: 5, name: 'Обычно' }, { v: 7.5, name: 'Быстро' }];
 const JUMPS = [{ v: 1.35, name: 'Низко' }, { v: 2.35, name: 'Обычно' }, { v: 4.3, name: 'Высоко' }];
 
+// Игрушечные метатели, транспорт и камера
+const SHOTS = { none: { name: 'Ничем' }, paint: { name: 'Краскомёт', c: '#ff4fa3', tip: 'Краскомёт. Красит кубики' }, water: { name: 'Водомёт', c: '#2f9df4', tip: 'Водомёт. Отталкивает монстров и тушит лаву' }, snow: { name: 'Снежкомёт', c: '#ffffff', tip: 'Снежкомёт. Замораживает монстров' } };
+const RIDES = { none: { name: 'Пешком' }, car: { name: 'Машинка', tip: 'Машинка. Едет очень быстро' }, jet: { name: 'Ранец', tip: 'Ракетный ранец. Держи кнопку прыжка и лети' } };
+const VIEWS = { back: { name: 'Сзади' }, top: { name: 'Сверху' }, eyes: { name: 'Глазами героя' } };
 const MOODS = {
   day: { name: 'День', top: '#2f9df4', bot: '#c9efff', sea: '#28a8dc', hemi: .66, sun: .42, sunC: '#fff6de', ground: '#cfe3c0' },
   sunset: { name: 'Закат', top: '#6a4fc0', bot: '#ffb27a', sea: '#5a6fc4', hemi: .62, sun: .6, sunC: '#ffb980', ground: '#d8a3a3' },
@@ -68,11 +81,14 @@ const TUNES = { none: 'Тишина', happy: 'Весёлая', calm: 'Споко
 // Правила: «когда» и «то»
 const WHENS = {
   coin: { t: 'взял монету', i: 'e:coin' }, allCoins: { t: 'собрал все монеты', i: 'v:allcoins' }, flag: { t: 'дошёл до финиша', i: 'e:flag' },
-  monster: { t: 'задел монстра', i: 'e:walker' }, stomp: { t: 'прыгнул на монстра', i: 'v:stomp' }, danger: { t: 'задел лаву или колючки', i: 'b:13' },
+  monster: { t: 'задел монстра или его шарик', i: 'e:walker' }, stomp: { t: 'прыгнул на монстра', i: 'v:stomp' }, danger: { t: 'задел лаву или колючки', i: 'b:13' },
   sea: { t: 'упал в море', i: 'v:sea' }, key: { t: 'взял ключ', i: 'e:key' }, friend: { t: 'подошёл к другу', i: 'e:chick' },
+  hit: { t: 'сбил цель или монстра', i: 'e:target' }, allHits: { t: 'сбил все цели и монстров', i: 'v:allhits' }, crystal: { t: 'потерял кристалл', i: 'e:crystal' },
+  allGates: { t: 'проехал все ворота', i: 'e:gate' }, rival: { t: 'отстал от соперника', i: 'e:rival' }, goal: { t: 'забил гол', i: 'e:goal' }, points: { t: 'набрал нужные очки', i: 'v:points' },
   spring: { t: 'прыгнул на батут', i: 'e:spring' }, timeUp: { t: 'время вышло', i: 'v:clock' }, start: { t: 'игра началась', i: 'v:play' },
 };
 const THENS = {
+  point: { t: 'плюс одно очко', i: 'v:point' },
   win: { t: 'победа', i: 'v:win' }, hurt: { t: 'минус сердечко', i: 'v:hurt' }, heal: { t: 'плюс сердечко', i: 'e:heart' },
   lose: { t: 'проигрыш', i: 'v:lose' }, home: { t: 'вернуться на старт', i: 'e:start' }, fireworks: { t: 'салют', i: 'v:fire' },
   superjump: { t: 'суперпрыжок на 8 секунд', i: 'v:jump' }, fast: { t: 'бежать быстрее 8 секунд', i: 'v:fast' }, giant: { t: 'стать великаном', i: 'v:giant' },
@@ -89,8 +105,8 @@ const newId = () => 'g' + Date.now().toString(36) + Math.random().toString(36).s
 function emptyGame(name) {
   return {
     id: newId(), name: name || randomName(), blocks: new Uint8Array(W * D * H), ents: [],
-    hero: { kind: 'fox', color: HEROES.fox.c, wear: 'none', speed: 1, jump: 1 },
-    mood: 'day', weather: 'none', music: 'happy', hearts: 3, time: 0, build: false,
+    hero: { kind: 'fox', color: HEROES.fox.c, wear: 'none', speed: 1, jump: 1, shot: 'none', ride: 'none', view: 'back' },
+    mood: 'day', weather: 'none', music: 'happy', hearts: 3, time: 0, need: 5, build: false,
     rules: DEFAULT_RULES.map(r => r.slice()), at: Date.now(),
   };
 }
@@ -110,9 +126,9 @@ function unpackGame(p) {
   g.ents = (Array.isArray(p.ents) ? p.ents : []).filter(e => e && Object.hasOwn(THINGS, e.t) && inWorld(e.x, e.y, e.z)).slice(0, 400)
     .map(e => { const o = { t: e.t, x: e.x | 0, y: e.y | 0, z: e.z | 0 }; if (e.say) o.say = String(e.say).slice(0, 80); return o; });
   const h = p.hero || {}, has = (o, k, d) => Object.hasOwn(o, k) ? k : d;
-  g.hero = { kind: has(HEROES, h.kind, 'fox'), color: /^#[0-9a-f]{6}$/i.test(h.color) ? h.color : HEROES.fox.c, wear: has(WEARS, h.wear, 'none'), speed: num(h.speed, 0, 2, 1), jump: num(h.jump, 0, 2, 1) };
+  g.hero = { kind: has(HEROES, h.kind, 'fox'), color: /^#[0-9a-f]{6}$/i.test(h.color) ? h.color : HEROES.fox.c, wear: has(WEARS, h.wear, 'none'), speed: num(h.speed, 0, 2, 1), jump: num(h.jump, 0, 2, 1), shot: has(SHOTS, h.shot, 'none'), ride: has(RIDES, h.ride, 'none'), view: has(VIEWS, h.view, 'back') };
   g.mood = has(MOODS, p.mood, 'day'); g.weather = has(WEATHER, p.weather, 'none'); g.music = has(TUNES, p.music, 'happy');
-  g.hearts = num(p.hearts, 1, 5, 3); g.time = num(p.time, 0, 600, 0); g.build = !!p.build; g.at = +p.at || Date.now();
+  g.hearts = num(p.hearts, 1, 5, 3); g.time = num(p.time, 0, 600, 0); g.need = num(p.need, 1, 50, 5); g.build = !!p.build; g.at = +p.at || Date.now();
   g.rules = (Array.isArray(p.rules) ? p.rules : []).filter(r => r && Object.hasOwn(WHENS, r[0]) && Object.hasOwn(THENS, r[1])).slice(0, 20).map(r => [r[0], r[1]]);
   return g;
 }
@@ -152,6 +168,27 @@ const STAMPS = {
 };
 
 const TEMPLATES = {
+  shooter: { name: 'Шутер', genre: 1, text: 'Сбей все цели краской', make() {
+    const g = emptyGame('Битва красок'), b = builder(g); Object.assign(g.hero, { kind: 'cat', color: '#8f9bb3', wear: 'cap', shot: 'paint' }); g.music = 'brave'; g.hearts = 5;
+    g.rules = [['allHits', 'win'], ['monster', 'hurt'], ['sea', 'hurt']];
+    b.island().put('start', 11, 2, 20).fill(6, 2, 14, 9, 3, 14, 9).fill(14, 2, 14, 17, 3, 14, 9).fill(10, 2, 9, 13, 3, 9, 9).fill(4, 2, 8, 4, 3, 11, 9).fill(19, 2, 8, 19, 3, 11, 9).fill(10, 2, 4, 13, 2, 5, 9);
+    for (const [x, y, z] of [[7, 4, 14], [16, 4, 14], [11, 4, 9], [5, 2, 6], [18, 2, 6]]) b.put('target', x, y, z);
+    return b.put('bot', 11, 3, 4).put('walker', 8, 2, 11).put('walker', 15, 2, 11).put('heart', 12, 2, 7), g; } },
+  defense: { name: 'Защита', genre: 1, text: 'Спаси кристалл от монстров', make() {
+    const g = emptyGame('Снежная крепость'), b = builder(g); b.island(); g.blocks.forEach((v, i) => { if (v === 1) g.blocks[i] = 9; }); Object.assign(g.hero, { kind: 'bear', color: '#a86b3c', wear: 'cape', shot: 'snow' }); g.weather = 'snow'; g.music = 'brave'; g.time = 60; g.hearts = 5;
+    g.rules = [['timeUp', 'win'], ['crystal', 'lose'], ['monster', 'hurt'], ['sea', 'hurt']];
+    b.put('crystal', 11, 2, 14).put('start', 11, 2, 17).put('nest', 5, 2, 5).put('nest', 18, 2, 5).fill(7, 2, 16, 8, 2, 16, 10).fill(14, 2, 16, 15, 2, 16, 10).stamp('tree', 4, 2, 17).stamp('tree', 19, 2, 17).put('heart', 8, 2, 18).put('owl', 14, 2, 18, 'Береги кристалл!'); return g; } },
+  race: { name: 'Гонка', genre: 1, text: 'Обгони соперника', make() {
+    const g = emptyGame('Большая гонка'), b = builder(g); Object.assign(g.hero, { kind: 'dino', color: '#58c464', wear: 'none', ride: 'car' }); g.music = 'happy';
+    g.rules = [['allGates', 'win'], ['rival', 'lose']];
+    b.fill(1, 0, 1, 22, 1, 22, 4).fill(6, 1, 6, 17, 1, 17, 1).fill(6, 2, 6, 17, 2, 17, 7).fill(7, 2, 7, 16, 2, 16, 0).stamp('house', 11, 2, 10).stamp('tree', 9, 2, 14).stamp('tree', 15, 2, 14);
+    b.fill(0, 0, 0, 23, 2, 0, 14).fill(0, 0, 23, 23, 2, 23, 14).fill(0, 0, 0, 0, 2, 23, 14).fill(23, 0, 0, 23, 2, 23, 14);
+    b.put('start', 2, 2, 20).put('rival', 4, 2, 20); for (const [x, z] of [[3, 12], [3, 3], [12, 3], [20, 3], [20, 12], [20, 20], [12, 20]]) b.put('gate', x, 2, z); return g; } },
+  football: { name: 'Футбол', genre: 1, text: 'Забей три гола', make() {
+    const g = emptyGame('Дворовый футбол'), b = builder(g); Object.assign(g.hero, { kind: 'kid', color: '#ffd3ad', wear: 'cap' }); g.need = 3; g.time = 180;
+    g.rules = [['goal', 'point'], ['goal', 'fireworks'], ['points', 'win'], ['timeUp', 'lose']];
+    b.fill(3, 0, 2, 20, 1, 21, 1).fill(3, 2, 2, 20, 3, 2, 7).fill(3, 2, 21, 20, 3, 21, 7).fill(3, 2, 2, 3, 3, 21, 7).fill(20, 2, 2, 20, 3, 21, 7);
+    return b.put('goal', 11, 2, 4).put('ball', 11, 2, 13).put('start', 11, 2, 17).put('walker', 8, 2, 7).put('chick', 5, 2, 19, 'Ты молодец!'), g; } },
   empty: { name: 'Пустой остров', text: 'Придумай всё сам', make() { const g = emptyGame(); builder(g).island().put('start', 11, 2, 15); return g; } },
   jumps: { name: 'Прыжки', text: 'Прыгай и не упади', make() {
     const g = emptyGame('Прыжки над морем'), b = builder(g); g.hero = { kind: 'bunny', color: '#f3e9ff', wear: 'cape', speed: 1, jump: 1 }; g.music = 'brave';

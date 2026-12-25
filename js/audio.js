@@ -15,7 +15,7 @@ const Sound = {
   },
   sfx(n) {
     if (!this.on || !this.ctx) return; const t = this.ctx.currentTime, N = (...a) => this.note(...a);
-    ({ place: () => N(260, t, .09, 'square', .12, 420), erase: () => N(380, t, .12, 'triangle', .25, 140), tap: () => N(620, t, .05, 'triangle', .15),
+    ({ shoot: () => N(720, t, .1, 'triangle', .2, 260), splat: () => N(240, t, .09, 'square', .09, 110), kick: () => N(170, t, .12, 'triangle', .35, 70), gate: () => { N(660, t, .1, 'triangle', .25); N(990, t + .09, .2, 'triangle', .25); }, place: () => N(260, t, .09, 'square', .12, 420), erase: () => N(380, t, .12, 'triangle', .25, 140), tap: () => N(620, t, .05, 'triangle', .15),
       coin: () => { N(988, t, .09, 'square', .12); N(1319, t + .08, .22, 'square', .12); }, jump: () => N(300, t, .18, 'triangle', .3, 640), spring: () => N(220, t, .35, 'sawtooth', .12, 1100),
       hurt: () => N(330, t, .3, 'sawtooth', .16, 90), stomp: () => N(500, t, .16, 'square', .14, 120), key: () => [784, 988, 1175].forEach((f, i) => N(f, t + i * .07, .16, 'triangle', .25)),
       heal: () => [523, 659, 784].forEach((f, i) => N(f, t + i * .08, .2, 'sine', .3)), door: () => N(140, t, .3, 'square', .14, 220), portal: () => N(900, t, .4, 'sine', .25, 200),

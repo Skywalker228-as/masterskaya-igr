@@ -39,11 +39,16 @@ function makeHero(h) {
   if (h.wear === 'cap') { m(.8, .2, .66, '#3b7cf2', 0, .62, 0, .09); m(.6, .06, .3, '#ffd23e', 0, .55, .42, .03); }
   if (h.wear === 'cape') { const p = pivot(g, 0, .74, -.2); p.rotation.x = .18; bx(p, .6, .62, .05, '#f0415a', 0, -.3, 0, .03); bx(g, .5, .08, .42, '#ffd23e', 0, .74, 0, .03); g.cape = p; }
   if (h.wear === 'bag') { bx(g, .42, .42, .22, '#8a5cf0', 0, .54, -.28, .08); bx(g, .28, .16, .06, '#ffd23e', 0, .48, -.4, .03); }
+  if (h.shot && h.shot !== 'none') { const p = pivot(arms[1], 0, -.34, 0); p.rotation.x = Math.PI / 2; makeBlaster(p, h.shot); g.aim = true; }
+  if (h.ride === 'car') { const c = pivot(g, 0, 0, 0); bx(c, 1.05, .34, 1.7, '#ff4a4a', 0, .32, 0, .14); bx(c, .8, .16, .5, '#ffd23e', 0, .5, .56, .07); bx(c, .9, .4, .14, '#c92f3a', 0, .62, -.68, .06); for (const x of [-1, 1]) { for (const z of [-.52, .52]) { bx(c, .2, .42, .42, '#2a3350', x * .54, .22, z, .12); bx(c, .06, .18, .18, '#fff', x * .64, .22, z, .05); } bx(c, .2, .14, .06, '#fff3a8', x * .32, .36, .86, .03, { emissive: '#806a20' }); } legs.forEach(l => l.visible = false); g.car = c; }
+  if (h.ride === 'jet') { for (const s of [-1, 1]) { bx(g, .2, .46, .2, '#dfe6f2', s * .14, .56, -.3, .08); bx(g, .16, .12, .16, '#ff5b5b', s * .14, .82, -.3, .06); bx(g, .12, .16, .12, '#ffb03e', s * .14, .26, -.3, .05, { emissive: '#a04000' }); } }
   g.legs = legs; g.arms = arms; g.head = head; return g;
 }
+// Игрушечный метатель, смотрит в сторону +z
+function makeBlaster(p, k) { const c = SHOTS[k].c; bx(p, .16, .2, .42, '#ffb21f', 0, 0, .1, .06); bx(p, .12, .12, .26, c, 0, .02, .4, .05); bx(p, .2, .2, .08, '#ff7a2a', 0, .02, .52, .03); bx(p, .2, .24, .24, c, 0, .2, .06, .1, { emissive: k === 'snow' ? '#445' : '#222' }); bx(p, .1, .2, .12, '#5b6782', 0, -.16, 0, .04); }
 function animHero(g, t, speed, air) {
   const s = Math.min(1, speed / 4), a = Math.sin(t * 11) * .8 * s;
-  g.legs[0].rotation.x = air ? .5 : a; g.legs[1].rotation.x = air ? -.4 : -a; g.arms[0].rotation.x = air ? -2.6 : -a; g.arms[1].rotation.x = air ? -2.6 : a;
+  g.legs[0].rotation.x = air ? .5 : a; g.legs[1].rotation.x = air ? -.4 : -a; g.arms[0].rotation.x = air ? -2.6 : -a; g.arms[1].rotation.x = g.aim ? -1.5 : air ? -2.6 : a; if (g.car) g.arms[0].rotation.x = -1.1;
   g.head.position.y = .74 + Math.sin(t * 2.4) * .012; const b = (t % 3.4) < .12 ? .1 : 1; g.eyes.forEach(e => e.scale.y = b); if (g.cape) g.cape.rotation.x = .18 + s * .6 + Math.sin(t * 8) * .08 * s;
 }
 
@@ -63,6 +68,15 @@ function makeThing(t) {
   if (t === 'chick') { m(.56, .5, .52, '#ffdc4a', 0, .36, 0, .18); m(.44, .4, .4, '#ffe570', 0, .72, .04, .15); m(.16, .1, .16, '#ff8a2a', 0, .68, .29, .04); m(.1, .14, .1, '#ff5b5b', 0, .95, .02, .04); for (const s of [-1, 1]) { m(.1, .28, .32, '#f7c52b', s * .3, .38, 0, .05); m(.1, .12, .16, '#ff8a2a', s * .13, .06, .04, .03); } eyes(g, .77, .25, .11, .75); }
   if (t === 'cat') { m(.4, .36, .56, '#ff9f55', 0, .34, -.06, .13); m(.54, .46, .44, '#ffac69', 0, .72, .16, .14); for (const s of [-1, 1]) { m(.15, .16, .1, '#ff9f55', s * .18, .98, .14, .04); m(.12, .2, .12, '#fff0e0', s * .12, .1, .12, .04); m(.12, .2, .12, '#fff0e0', s * .12, .1, -.24, .04); } m(.2, .12, .06, '#fff0e0', 0, .63, .38, .03); m(.06, .05, .04, '#ff7f9f', 0, .68, .41, .02); m(.1, .44, .1, '#ff9f55', 0, .62, -.38, .05).rotation.x = -.3; eyes(g, .78, .375, .13, .85); }
   if (t === 'owl') { m(.6, .74, .5, '#8a6242', 0, .44, 0, .2); m(.38, .44, .06, '#f0d9b5', 0, .34, .25, .03); for (const s of [-1, 1]) { m(.26, .26, .08, '#fff', s * .14, .66, .24, .1); m(.12, .28, .36, '#6d4a30', s * .33, .42, 0, .06); m(.14, .16, .1, '#6d4a30', s * .2, .88, .05, .04); m(.12, .08, .14, '#ffb03e', s * .13, .05, .1, .03); } m(.1, .12, .1, '#ffb03e', 0, .56, .3, .04); eyes(g, .66, .29, .14, .8); }
+  if (t === 'target') { m(.1, .5, .1, '#8d5a34', 0, .25, 0, .03); m(.5, .08, .4, '#8d5a34', 0, .04, 0, .03); const c = pivot(g, 0, .85, 0), cyl = (r, d, col) => { const k = 't' + r, me = new THREE.Mesh(geoCache[k] || (geoCache[k] = new THREE.CylinderGeometry(r, r, d, 24)), mat(col)); me.rotation.x = Math.PI / 2; me.castShadow = true; c.add(me); }; cyl(.46, .1, '#ff4a4a'); cyl(.34, .13, '#fff'); cyl(.22, .16, '#ff4a4a'); cyl(.1, .19, '#ffd23e'); g.turn = 1; }
+  if (t === 'crystal') { m(.8, .16, .8, '#5b6782', 0, .08, 0, .05); const c = pivot(g, 0, .9, 0), o = new THREE.Mesh(geoCache.octa || (geoCache.octa = new THREE.OctahedronGeometry(.5)), mat('#4ff0ff', { emissive: '#1c7fa8' })); o.scale.y = 1.4; o.castShadow = true; c.add(o); g.spin = c; g.spinY = .95; }
+  if (t === 'nest') { m(1.1, .4, 1.1, '#6d4a9a', 0, .2, 0, .16); m(.9, .5, .9, '#875fc0', 0, .55, 0, .2); m(.6, .12, .6, '#2b1748', 0, .8, 0, .05); for (const s of [-1, 1]) { m(.16, .4, .16, '#ffb03e', s * .42, .8, .3, .06); m(.16, .4, .16, '#ffb03e', s * .42, .8, -.3, .06); m(.16, .16, .06, '#fff', s * .2, .55, .45, .05); m(.07, .08, .04, '#22293f', s * .2, .54, .49, .02); } }
+  if (t === 'gate') { for (const s of [-1, 1]) for (let i = 0; i < 5; i++) m(.22, .48, .22, i % 2 ? '#fff' : '#ff5b2a', s * 1.5, .24 + i * .46, 0, .05); for (let i = 0; i < 8; i++) for (let j = 0; j < 2; j++) m(.4, .22, .16, (i + j) % 2 ? '#fff' : '#22293f', -1.4 + i * .4, 2.3 + j * .22, 0, .02); }
+  if (t === 'rival') { const h = makeHero({ kind: 'bear', color: '#7c4dff', wear: 'none', ride: 'car' }); h.car.children[0].material = mat('#2f7df0'); g.add(h); }
+  if (t === 'ball') { const b = pivot(g, 0, .38, 0), o = new THREE.Mesh(geoCache.ball || (geoCache.ball = new THREE.SphereGeometry(.38, 20, 14)), mat('#fff')); o.castShadow = true; b.add(o); for (const [x, y, z] of [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]]) bx(b, x ? .06 : .22, y ? .06 : .22, z ? .06 : .22, '#22293f', x * .355, y * .355, z * .355, .03); g.roll = b; }
+  if (t === 'goal') { for (const s of [-1, 1]) { m(.14, 2, .14, '#ff5b2a', s * 1.6, 1, 0, .05); m(.1, .1, 1, '#b4c3dd', s * 1.6, .08, -.5, .03); } m(3.34, .14, .14, '#ff5b2a', 0, 2, 0, .05); for (let i = -4; i < 5; i++) m(.04, 1.9, .04, '#b4c3dd', i * .38, .95, -.9, .01); for (let i = 0; i < 5; i++) m(3.2, .04, .04, '#b4c3dd', 0, .1 + i * .45, -.9, .01); }
+  if (t === 'bot') { m(.7, .16, .7, '#5b6782', 0, .1, 0, .06); m(.4, .3, .4, '#8b97ad', 0, .3, 0, .08); m(.8, .6, .66, '#ffb21f', 0, .74, 0, .16); m(.62, .24, .08, '#22293f', 0, .8, .32, .04); m(.24, .24, .4, '#5b6782', 0, .52, .42, .08); m(.06, .24, .06, '#5b6782', 0, 1.14, 0, .02); m(.14, .14, .14, '#ff5b5b', 0, 1.28, 0, .06, { emissive: '#a02020' }); eyes(g, .81, .37, .15, .8, '#9ff5ff'); g.turn = 1; }
+  if (t === 'boss') { const b = pivot(g, 0, 0, 0); b.scale.setScalar(2); bx(b, .96, .8, .84, '#e23a7a', 0, .48, 0, .24); bx(b, .7, .16, .06, '#7a1040', 0, .3, .41, .03); for (const s of [-1, 0, 1]) { bx(b, .12, .12, .05, '#fff', s * .2, .33, .43, .02); bx(b, .16, .18, .16, '#ffd23e', s * .24, .96, 0, .04, { emissive: '#604800' }); } bx(b, .66, .1, .5, '#ffd23e', 0, .88, 0, .04, { emissive: '#604800' }); for (const s of [-1, 1]) { bx(b, .24, .24, .08, '#fff', s * .22, .62, .41, .08); bx(b, .1, .12, .05, '#22293f', s * .19, .6, .46, .03); bx(b, .28, .16, .4, '#b3245c', s * .26, .08, .05, .06); } g.squash = b; g.big = 2; }
   return g;
 }
 
@@ -138,6 +152,8 @@ function makeIcons() {
   for (const k in THINGS) shot('e:' + k, makeThing(k), k === 'start' || k === 'spikes' ? [.5, 1, 1] : [.45, .35, 1.2], 1.08);
   for (const k in HEROES) shot('h:' + k, makeHero({ kind: k, color: HEROES[k].c, wear: 'none' }), [.35, .12, 1], 1.05);
   for (const k in WEARS) shot('w:' + k, makeHero({ kind: 'bear', color: '#c9b8a4', wear: k }), k === 'bag' || k === 'cape' ? [-.9, .3, -1] : [.35, .2, 1], 1.05);
+  for (const k in SHOTS) { const g = new THREE.Group(); if (k !== 'none') makeBlaster(g, k); else g.add(makeHero({ kind: 'bear', color: '#c9b8a4' }).arms[0]); shot('t:' + k, g, [1, .45, .5], 1.05); }
+  for (const k in RIDES) shot('r:' + k, makeHero({ kind: 'bear', color: '#c9b8a4', wear: 'none', ride: k }), k === 'jet' ? [-.9, .3, -1] : [.7, .35, 1], 1.05);
   const bolt = makeHero({ kind: 'robot', color: '#46c7c7', wear: 'none' }); bolt.arms[0].rotation.x = -2.5; shot('bolt', bolt, [.25, .05, 1], 1.1); shot('boltface', makeHero({ kind: 'robot', color: '#46c7c7', wear: 'none' }).head, [.2, .05, 1], 1.15);
   r.dispose(); if (r.forceContextLoss) r.forceContextLoss();
 }

@@ -43,6 +43,19 @@ const Editor = {
     if (rule('flag') && !has('flag') && !g.build) add('Есть правило про финиш, а самого финиша нет. Поставь его!', 'flag');
     if (rule('allCoins') && !has('coin')) add('Есть правило про монеты, но монет в мире нет. Добавь несколько.', 'coin');
     if (has('flag') && !rule('flag')) add('Финиш стоит, но ничего не делает. Нужно правило для финиша.', 'rules');
+    const foe = ['target', 'bot', 'boss', 'nest'].some(has), arm = g.hero.shot !== 'none';
+    if (foe && !arm) add('В игре есть цели, но герою нечем стрелять. Дай ему краскомёт!', 'hero');
+    if (arm && !foe && !has('walker') && !has('chaser')) add('У героя есть метатель, а целей нет. Поставь мишени!', 'target');
+    if (rule('allHits') && !foe && !has('walker') && !has('chaser') && !arm) add('Правило ждёт, что герой собьёт все цели. Поставь хотя бы одну.', 'target');
+    if ((has('bot') || has('boss')) && !rule('monster')) add('Монстры кидаются шариками, но ничего не случается. Добавь для них правило.', 'rules');
+    if (rule('allGates') && !has('gate')) add('Для гонки нужны ворота. Расставь их вдоль дороги.', 'gate');
+    if (has('gate') && !rule('allGates')) add('Ворота стоят, но за них ничего не дают. Добавь правило.', 'rules');
+    if (has('rival') && !has('gate')) add('Соперник не знает, куда ехать. Поставь ворота.', 'gate');
+    if (has('ball') !== has('goal')) add(has('ball') ? 'Мяч есть, а ворот нет. Поставь футбольные ворота.' : 'Ворота есть, а мяча нет. Добавь мяч!', has('ball') ? 'goal' : 'ball');
+    if (has('goal') && !rule('goal')) add('За гол пока ничего не дают. Добавь правило.', 'rules');
+    if (rule('points') && !rule(null, 'point')) add('Очки нужны для победы, но их негде взять. Добавь правило с очком.', 'rules');
+    if (rule('crystal') && !has('crystal')) add('Есть правило про кристалл, а кристалла нет. Поставь его.', 'crystal');
+    if (has('crystal') && !rule('crystal')) add('Кристалл никому не важен. Добавь правило, что будет, если его потерять.', 'rules');
     if (has('door') && !has('key') && !rule(null, 'openDoors')) add('Дверь заперта, а ключа нет. Спрячь где-нибудь ключ.', 'key');
     if (g.ents.filter(e => e.t === 'portal').length === 1) add('Телепорт всего один. Поставь второй, чтобы было куда попасть.', 'portal');
     if (rule('timeUp') && !g.time) add('Есть правило про время, но часы выключены. Включи время.', 'rules');
@@ -63,7 +76,7 @@ const Touch = {
     cv.addEventListener('pointermove', e => {
       const q = this.p.get(e.pointerId); if (!q) { if (e.pointerType === 'mouse' && Editor.on) this.hover(e.clientX, e.clientY); return; }
       const dx = e.clientX - q.x, dy = e.clientY - q.y, c = Stage.cam; if (Math.hypot(e.clientX - q.sx, e.clientY - q.sy) > 11) this.moved = true; const others = [...this.p.entries()].filter(([id]) => id !== e.pointerId);
-      if (Play.active) { if (this.moved) { Play.dragging = true; c.yaw -= dx * .006; c.pitch = Math.max(.12, Math.min(1.2, c.pitch + dy * .005)); } }
+      if (Play.active) { if (this.moved) { Play.dragging = true; c.yaw -= dx * .006; c.pitch = Play.view === 'eyes' ? Math.max(-.9, Math.min(.9, c.pitch + dy * .004)) : Math.max(.12, Math.min(1.25, c.pitch + dy * .005)); } }
       else if (Editor.on && this.moved) {
         if (others.length) { const o = others[0][1], d0 = Math.hypot(q.x - o.x, q.y - o.y), d1 = Math.hypot(e.clientX - o.x, e.clientY - o.y); if (d0 > 5) c.dist = Math.max(7, Math.min(60, c.dist * d0 / d1)); this.pan(dx / 2, dy / 2); }
         else if (q.b === 2) this.pan(dx, dy); else { c.yaw -= dx * .006; c.pitch = Math.max(.1, Math.min(1.5, c.pitch + dy * .005)); }
@@ -72,7 +85,7 @@ const Touch = {
     const up = e => { const q = this.p.get(e.pointerId); if (!q) return; this.p.delete(e.pointerId); if (!this.p.size) Play.dragging = false; if (e.type !== 'pointerup' || this.moved || q.b === 2) return; if (Play.active) Play.tap(q.x, q.y); else if (Editor.on && UI.screen === 'editor') Editor.apply(Stage.ray(q.x, q.y)); };
     cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up); cv.addEventListener('contextmenu', e => e.preventDefault()); cv.addEventListener('pointerleave', () => { Stage.ghost.visible = false; });
     cv.addEventListener('wheel', e => { e.preventDefault(); if (Editor.on) Stage.cam.dist = Math.max(7, Math.min(60, Stage.cam.dist * (e.deltaY > 0 ? 1.1 : .9))); }, { passive: false });
-    const K = { ArrowUp: 'up', KeyW: 'up', ArrowDown: 'down', KeyS: 'down', ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right', Space: 'jump' };
+    const K = { ArrowUp: 'up', KeyW: 'up', ArrowDown: 'down', KeyS: 'down', ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right', Space: 'jump', KeyF: 'fire', Enter: 'fire' };
     addEventListener('keydown', e => { if (K[e.code] && Play.active && !/INPUT|TEXTAREA/.test(e.target.tagName)) { Play.keys[K[e.code]] = true; if (!Play.over) e.preventDefault(); } if (Editor.on && (e.ctrlKey || e.metaKey) && e.code === 'KeyZ') { e.preventDefault(); e.shiftKey ? Editor.redo() : Editor.undo(); } });
     addEventListener('keyup', e => { if (K[e.code]) Play.keys[K[e.code]] = false; }); addEventListener('blur', () => { Play.keys = {}; });
   },

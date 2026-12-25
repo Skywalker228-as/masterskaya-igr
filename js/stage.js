@@ -1,11 +1,13 @@
 // Сцена: свет, небо, море, мир из кубиков, предметы, частицы, камера.
 const V3 = (x, y, z) => new THREE.Vector3(x, y, z);
+const goalTurned = e => Math.abs(e.x - 11.5) > Math.abs(e.z - 11.5);
 const Stage = {
   cam: { x: 12, y: 2, z: 12, yaw: .6, pitch: .7, dist: 30 }, spinning: false, t: 0, game: null, entMesh: new Map(), slow: 0, ratio: 2,
   init(canvas) {
     this.canvas = canvas; const r = this.r = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
     r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFShadowMap; this.ratio = Math.min(devicePixelRatio || 1, 2);
-    const s = this.scene = new THREE.Scene(); s.fog = new THREE.Fog('#fff', 45, 130); this.camera = new THREE.PerspectiveCamera(45, 1, .1, 400);
+    const s = this.scene = new THREE.Scene(); s.fog = new THREE.Fog('#fff', 45, 130); this.camera = new THREE.PerspectiveCamera(45, 1, .1, 400); s.add(this.camera); this.gun = new THREE.Group(); this.camera.add(this.gun);
+    this.mark = new THREE.Mesh(new THREE.ConeGeometry(.22, .42, 4), new THREE.MeshBasicMaterial({ color: '#ffe23e' })); this.mark.rotation.x = Math.PI; this.mark.visible = false; s.add(this.mark);
     this.hemi = new THREE.HemisphereLight('#fff', '#cde', .75); this.sun = new THREE.DirectionalLight('#fff', .5); this.sun.position.set(26, 34, 18); this.sun.target.position.set(12, 0, 12);
     Object.assign(this.sun.shadow.camera, { left: -21, right: 21, top: 21, bottom: -21, near: 5, far: 90 }); this.sun.shadow.mapSize.set(2048, 2048); this.sun.shadow.bias = -.0012; this.sun.shadow.normalBias = .03; this.sun.castShadow = true;
     s.add(this.hemi, this.sun, this.sun.target);
@@ -41,6 +43,8 @@ const Stage = {
     for (const e of this.game.ents) if (!this.entMesh.has(e)) {
       const m = makeThing(e.t); m.position.set(e.x + .5, e.y, e.z + .5);
       if (e.t === 'door' || e.t === 'portal') { const s = (x, z) => this.get(x, e.y, z) ? 1 : 0; if (s(e.x, e.z - 1) + s(e.x, e.z + 1) > s(e.x - 1, e.z) + s(e.x + 1, e.z)) m.rotation.y = Math.PI / 2; }
+      if (e.t === 'goal' && goalTurned(e)) m.rotation.y = e.x > 12 ? -Math.PI / 2 : Math.PI / 2; else if (e.t === 'goal' && e.z > 12) m.rotation.y = Math.PI;
+      if (e.t === 'gate') { const L = this.game.ents.filter(q => q.t === 'gate'), i = L.indexOf(e), p = L[i - 1] || this.game.ents.find(q => q.t === 'start'), n = L[i + 1] || p; if (p && Math.abs(n.x - p.x) > Math.abs(n.z - p.z)) m.rotation.y = Math.PI / 2; }
       this.world.add(m); this.entMesh.set(e, m);
     }
   },
@@ -51,6 +55,8 @@ const Stage = {
     if (weather) { this.weather = weather; this.wx.visible = weather !== 'none'; this.wx.material.color.set(weather === 'rain' ? '#bfe4ff' : '#fff'); this.wx.material.size = weather === 'rain' ? .11 : .2; }
   },
   showHero(hero, at) { if (this.hero) { this.world.remove(this.hero); this.hero = null; } if (hero) { this.hero = makeHero(hero); this.world.add(this.hero); if (at) this.hero.position.set(...at); } },
+  // Метатель перед глазами, когда камера «глазами героя»
+  holdGun(k) { this.gun.clear(); if (!k || k === 'none') return; makeBlaster(this.gun, k); this.gun.position.set(.2, -.36, -1); this.gun.rotation.y = Math.PI; this.gun.scale.setScalar(.6); this.gun.traverse(o => { o.castShadow = false; }); },
   // Герой стоит на «Старте», пока игра в редакторе
   standHero() { const s = this.game.ents.find(e => e.t === 'start'); this.showHero(s ? this.game.hero : null, s && [s.x + .5, s.y + .1, s.z + .5]); if (this.hero) this.hero.rotation.y = this.cam.yaw; },
   burst(x, y, z, colors, n = 12, pow = 3) { for (let i = 0; i < n && this.bits.length < 260; i++) this.bits.push({ x, y, z, vx: (Math.random() - .5) * pow, vy: Math.random() * pow * 1.2 + 1, vz: (Math.random() - .5) * pow, s: .07 + Math.random() * .1, l: .5 + Math.random() * .7, c: new THREE.Color(pick(colors)) }); },
@@ -74,7 +80,7 @@ const Stage = {
   frame() { const p = innerWidth < innerHeight; Object.assign(this.cam, { x: 12, y: 1, z: 12.5, yaw: .55, pitch: .72, dist: p ? 42 : 34 }); },
   update(dt) {
     this.t += dt; const t = this.t; if (this.spinning) this.cam.yaw += dt * .12; this.placeCam();
-    for (const [e, m] of this.entMesh) { if (m.spin) { m.spin.rotation.y = t * 2.2 + e.x; m.spin.position.y = .5 + Math.sin(t * 2.5 + e.x + e.z) * .07; } if (m.wave) m.wave.rotation.y = Math.sin(t * 2.4) * .16; if (m.pulse) m.pulse.scale.x = 1 + Math.sin(t * 4) * .06; if (THINGS[e.t].friend) { m.position.y = (e.py ?? e.y) + Math.abs(Math.sin(t * 3 + e.x)) * .08; } if (m.squash && !e.live) m.squash.scale.y = 1 + Math.sin(t * 5 + e.x) * .05; }
+    for (const [e, m] of this.entMesh) { if (m.spin) { m.spin.rotation.y = t * 2.2 + e.x; m.spin.position.y = (m.spinY || .5) + Math.sin(t * 2.5 + e.x + e.z) * .07; } if (m.wave) m.wave.rotation.y = Math.sin(t * 2.4) * .16; if (m.pulse) m.pulse.scale.x = 1 + Math.sin(t * 4) * .06; if (THINGS[e.t].friend) { m.position.y = (e.py ?? e.y) + Math.abs(Math.sin(t * 3 + e.x)) * .08; } if (m.squash && !e.live) m.squash.scale.y = 1 + Math.sin(t * 5 + e.x) * .05; }
     if (this.hero && !Play.active) animHero(this.hero, t, 0, false);
     this.seaT.offset.set(t * .012, t * .02); this.clouds.rotation.y = 0; this.clouds.children.forEach((c, i) => { c.position.y += Math.sin(t * .4 + i) * .002; });
     this.sky.position.copy(this.camera.position); this.stars.position.copy(this.camera.position); this.disc.position.copy(this.camera.position).add(V3(-95, 62, -110)); this.disc.lookAt(this.camera.position);
