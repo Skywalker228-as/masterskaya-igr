@@ -1,5 +1,5 @@
 // Хранит копию приложения на планшете. С интернетом берёт свежую версию, без него — сохранённую.
-const CACHE = 'masterskaya-2';
+const CACHE = 'masterskaya-3';
 const FILES = ['./', 'index.html', 'manifest.webmanifest', 'css/app.css', 'css/fonts.css', 'fonts/rubik-cyrillic.woff2', 'fonts/rubik-latin.woff2', 'icons/icon-192.png', 'icons/icon-512.png',
   ...['three.min', 'data', 'audio', 'models', 'stage', 'play', 'store', 'editor', 'lessons', 'ui', 'offline'].map(n => `js/${n}.js`)];
 self.addEventListener('install', e => e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).then(() => self.skipWaiting())));
